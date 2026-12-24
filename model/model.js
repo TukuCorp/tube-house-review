@@ -21,7 +21,7 @@ window.startHouse = ({box, bar, say, tip, issues, under, onPick, t}) => {
   // ---- what is shown: floor is 'all', a level, or 'F' for the foundations without the house
   const parts = [], base = {G: 0, M: 3.8, 2: 7, 3: 10.4, 4: 13.8, 5: 17.2}, next = {G: 3.8, M: 7, 2: 10.4, 3: 13.8, 4: 17.2, 5: 20.4};
   const DEEP = -4.2, FOOT = 56;
-  let floor = 'all', cut = true, found = true, pinned = true, sel = 0;
+  let floor = 'all', cut = true, found = true, pinned = true, every = false, sel = 0; // every: false shows only the high findings and the open one
   const seen = lvl => lvl === 'F' ? found && (floor === 'all' || floor === 'F') : floor === 'all' || lvl === floor;
   function show() {
     for (const p of parts) {
@@ -181,7 +181,7 @@ window.startHouse = ({box, bar, say, tip, issues, under, onPick, t}) => {
     const b = document.createElement('button'), at = V(...i.spot.at); b.className = 'pin ' + i.severity; b.dataset.i = i.id; b.innerHTML = '<span>' + i.id + '</span>';
     b.onclick = () => go(i.id); box.append(b);
     const l = document.createElementNS('http://www.w3.org/2000/svg', 'path'); lines.append(l);
-    return {id: i.id, at, spot: i.spot, el: b, l};
+    return {id: i.id, high: i.severity === 'high', at, spot: i.spot, el: b, l};
   });
   const rename = () => { el.setAttribute('aria-label', t('u_canvas')); for (const p of list) p.el.setAttribute('aria-label', t('u_finding') + ' ' + p.id + ': ' + t('i' + p.id + '.short')); };
   rename();
@@ -190,7 +190,7 @@ window.startHouse = ({box, bar, say, tip, issues, under, onPick, t}) => {
   function pins() {
     const w = box.clientWidth, h = box.clientHeight, gap = 30, on = [], near = list.find(p => p.id === sel)?.spot.lvl; // with a finding open, only its own level keeps numbers
     for (const p of list) {
-      const [x, y, z] = screen(p.at); p.on = pinned && seen(p.spot.lvl) && (!near || near === p.spot.lvl) && z < 1 && x > -4 && y > -4 && x < w + 4 && y < h + 4;
+      const [x, y, z] = screen(p.at); p.on = pinned && (every || p.high || p.id === sel) && seen(p.spot.lvl) && (!near || near === p.spot.lvl) && z < 1 && x > -4 && y > -4 && x < w + 4 && y < h + 4;
       p.el.hidden = !p.on; p.l.style.display = p.on ? '' : 'none';
       if (p.on) { p.ax = x; p.ay = y; p.x = x; p.y = y - (p.id === sel ? 0 : 1); on.push(p); }
     }
@@ -232,7 +232,7 @@ window.startHouse = ({box, bar, say, tip, issues, under, onPick, t}) => {
     scene.add(g.scene); foundations(); show(); fit(); Object.assign(cur, {th: goal.th, ph: goal.ph, d: goal.d}); cur.t.copy(goal.t);
     say.hidden = true; box.dataset.ready = parts.length; new ResizeObserver(fit).observe(box);
     const abs = p => { const r = box.getBoundingClientRect(), s = screen(p); return [s[0] + r.left, s[1] + r.top]; };
-    ok(window.house3d = {go, rename, clear: () => { floor = floor === 'F' ? 'all' : floor; pick(0); show(); look(); }, arm: () => arm(true),
+    ok(window.house3d = {go, rename, clear: () => { floor = floor === 'F' ? 'all' : floor; pick(0); show(); look(); }, arm: () => arm(true), all: v => { every = v; pinned = true; show(); },
       // read-only views of the state, used by .verify/checks/check_house_3d.py
       state: () => ({th: goal.th, ph: goal.ph, d: goal.d, t: goal.t.toArray().join()}), pick: (x, y) => hit(x, y).toArray(), screen: p => abs(new THREE.Vector3(...p)),
       shown: () => ({F: parts.filter(p => p.lvl === 'F' && p.o.visible).length, house: parts.filter(p => p.lvl !== 'F' && p.o.visible).length, pins: list.filter(p => !p.el.hidden).length}),
