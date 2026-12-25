@@ -148,7 +148,7 @@ window.startHouse = ({box, bar, say, tip, issues, under, onPick, t}) => {
   box.addEventListener('pointerup', lift); box.addEventListener('pointercancel', lift);
   box.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse' && !fingers.size) arm(false); });
   box.addEventListener('contextmenu', e => e.preventDefault());
-  // two fingers belong to the model; one finger up or down belongs to the page unless the model fills the screen
+  // every touch that starts on the model belongs to it (touch-action in page.html); this stops iOS from pinching the page
   for (const n of ['touchstart', 'touchmove']) box.addEventListener(n, e => { if (e.touches.length > 1 && e.cancelable) e.preventDefault(); }, {passive: false});
   box.addEventListener('wheel', e => {
     if (!armed && !full() && !e.ctrlKey) { hint(t('u_hint')); return; }
